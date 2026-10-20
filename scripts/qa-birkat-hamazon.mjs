@@ -18,6 +18,7 @@ for(const viewport of [{width:390,height:844},{width:1440,height:1000}]) {
  const enter=async(tradition,occasion)=>{
    await page.goto(origin,{waitUntil:'networkidle'});
    await page.getByRole('button',{name:tradition==='sephardi'?/^ספרדי/:/^אשכנזי/}).click();
+   await page.getByRole('button',{name:/^יעלה ויבוא בתפילת/}).click();
    const other=button('בחר מועד אחר');if(await other.count())await other.click();
    await button(`${occasion} ←`).click();
    await button('ברכת המזון ←').click();
@@ -49,7 +50,7 @@ for(const viewport of [{width:390,height:844},{width:1440,height:1000}]) {
   await enter(tradition,'יום כיפור');await page.getByRole('button',{name:/^סיימתי את ברכת המזון/}).click();await noShabbat();await result(/אל תחזור/);
  }
  // Regression: the Rosh Chodesh night Amidah exception stays separate from Birkat Hamazon.
- await page.goto(origin);await page.getByRole('button',{name:/^אשכנזי/}).click();if(await button('בחר מועד אחר').count())await button('בחר מועד אחר').click();await button('ראש חודש ←').click();await button('ערבית ←').click();await page.getByRole('button',{name:/^התחלתי ״מודים״/}).click();await result(/אל תחזור/);
+ await page.goto(origin);await page.getByRole('button',{name:/^אשכנזי/}).click();await page.getByRole('button',{name:/^יעלה ויבוא בתפילת/}).click();if(await button('בחר מועד אחר').count())await button('בחר מועד אחר').click();await button('ראש חודש ←').click();await button('ערבית ←').click();await page.getByRole('button',{name:/^התחלתי ״מודים״/}).click();await result(/אל תחזור/);
  await page.goto(`${origin}/birkat-hamazon`);assert(await page.getByRole('heading',{level:1}).count()===1);
  assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
  assert.equal(await page.locator('html').getAttribute('lang'),'he');

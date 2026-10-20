@@ -1,10 +1,17 @@
-import { HDate, Location, Zmanim, flags, getHolidaysOnDate } from '@hebcal/core';
+import { HDate, months, Location, Zmanim, flags, getHolidaysOnDate } from '@hebcal/core';
 import type { Occasion } from './guidance';
 
 const jerusalem = Location.lookup('Jerusalem') ?? new Location(31.778, 35.235, true, 'Asia/Jerusalem', 'Jerusalem');
 const dateParts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' });
 const weekdayFormat = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long' });
-export type DayInfo = { hebrewDate: string; weekday: string; occasion: Occasion | null; description: string; sunset: string; afterSunset: boolean };
+export type RainPeriod = 'winter' | 'summer' | 'early-autumn';
+export function getIsraelRainPeriod(hd:HDate):RainPeriod {
+  const month=hd.getMonth(), date=hd.getDate();
+  if((month===months.TISHREI&&date>=22)||(month===months.CHESHVAN&&date<7))return 'early-autumn';
+  if(month>months.CHESHVAN||(month===months.CHESHVAN&&date>=7)||(month===months.NISAN&&date<15))return 'winter';
+  return 'summer';
+}
+export type DayInfo = { rainPeriod: RainPeriod; hebrewDate: string; weekday: string; occasion: Occasion | null; description: string; sunset: string; afterSunset: boolean };
 
 export function getJerusalemDay(now = new Date()): DayInfo {
   const parts = Object.fromEntries(dateParts.formatToParts(now).map(p => [p.type, p.value]));
@@ -29,5 +36,5 @@ export function getJerusalemDay(now = new Date()): DayInfo {
   else if (match(/Pesach/i) && has(flags.CHOL_HAMOED)) { occasion = 'pesach-chol'; description = 'חול המועד פסח'; }
   else if (match(/Pesach/i) && has(flags.CHAG)) { occasion = 'pesach-yom-tov'; description = 'יום טוב פסח'; }
   else if (has(flags.ROSH_CHODESH)) { occasion = 'rosh-chodesh'; description = 'ראש חודש'; }
-  return { hebrewDate: hd.renderGematriya(true), weekday: weekdayFormat.format(observedCivil), occasion, description, sunset: sunset.toISOString(), afterSunset };
+  return { rainPeriod:getIsraelRainPeriod(hd), hebrewDate: hd.renderGematriya(true), weekday: weekdayFormat.format(observedCivil), occasion, description, sunset: sunset.toISOString(), afterSunset };
 }
