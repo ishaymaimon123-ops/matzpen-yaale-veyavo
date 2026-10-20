@@ -21,19 +21,22 @@ for(const viewport of [{width:390,height:844},{width:1440,height:1000}]){
   await button(tradition==='sephardi'?/^ספרדי/:/^אשכנזי/).click();
   await page.getByRole('heading',{name:'במה צריך עזרה?',exact:true}).waitFor();
   assert.equal(await page.locator('.choice-grid button').count(),2);
-  await button(/^ברך עלינו בקשת גשמים/).click();
-  const names={winter:/^שכחתי לבקש גשם בחורף/,summer:/^ביקשתי גשם בטעות בקיץ/,doubt:/^אני לא בטוח אם ביקשתי גשם בחורף/};
+  await button(/^ברך עלינו שכחתי/).click();
+  const names={winter:/^שכחתי להגיד ברך עלינו/,summer:/^אמרתי ברך עלינו בטעות בקיץ/,doubt:/^לא בטוח שאמרתי ברך עלינו/};
+  assert(!(await page.locator('.wizard').innerText()).includes('בקשת גשמים'));
+  if(mistake==='winter')await page.locator('.wizard').screenshot({path:`outputs/qa/rain-case-${tradition}-${viewport.width}.png`});
   await button(names[mistake]).click();
+  if(mistake!=='doubt')assert.equal(await page.locator('.option.detailed small').count(),5,'every location has a prayer excerpt');
  };
  const position=async(value)=>{
   if(value.startsWith('years')||value==='after-years'){
-   await button('בברכת השנים או מיד אחריה').click();
-   await button(value==='years-before-name'?/^עוד לא אמרתי את שם/:value==='years-name'?/^אמרתי ״ברוך אתה ה׳״/:/^סיימתי ״מברך השנים״/).click();
+   await button(/^בתוך ברך עלינו/).click();
+   await button(value==='years-before-name'?/^עוד לא אמרתי ״ברוך אתה ה׳״/:value==='years-name'?/^אמרתי ״ברוך אתה ה׳״/:/^סיימתי ״מברך השנים״/).click();
   }else if(['shema-before-name','shema-name','after-shema'].includes(value)){
-   await button('ב״שמע קולנו״ או מיד אחריה').click();
-   await button(value==='shema-before-name'?/^עדיין לא אמרתי את שם/:value==='shema-name'?/^אמרתי ״ברוך אתה ה׳״ בחתימה/:/^סיימתי ״שומע תפילה״/).click();
+   await button(/^ב״שמע קולנו״ או מיד אחריה/).click();
+   await button(value==='shema-before-name'?/^עוד לא אמרתי ״ברוך אתה ה׳״/:value==='shema-name'?/^אמרתי ״ברוך אתה ה׳״/:/^סיימתי ״שומע תפילה״/).click();
   }else if(['after-retzeh','netzor'].includes(value)){
-   await button('ב״רצה״, בהמשך העמידה או באלוהי נצור').click();
+   await button(/^ב״רצה״ או בהמשך התפילה/).click();
    await button(value==='netzor'?/^אני ב״אלוהי נצור״/:/^התחלתי ״רצה״/).click();
   }else await button(value==='finished'?/^סיימתי את העמידה/:/^אחרי שהתחלתי ״תקע בשופר״/).click();
  };
@@ -41,8 +44,8 @@ for(const viewport of [{width:390,height:844},{width:1440,height:1000}]){
   for(let n=0;n<4;n++){
    const title=await page.locator('#rain-title').innerText();
    if(title==='מה לעשות עכשיו')return;
-   if(title==='האם כבר השלמת בשומע תפילה?')await button(fulfilled?'כן, אמרתי שם ״ותן טל ומטר״':'לא, גם בשומע תפילה לא ביקשתי גשם').click();
-   else if(title==='האם אתה עדיין באמצע התחנונים?')await button(interrupted?'כבר עניתי לקדיש או לקדושה / יש פרט נוסף':/^עדיין באמצע אלוהי נצור/).click();
+   if(title==='האם תיקנת את זה ב״שמע קולנו״?')await button(fulfilled?'כן, אמרתי שם ״ותן טל ומטר לברכה״':'לא, לא אמרתי את המשפט הזה ב״שמע קולנו״').click();
+   else if(title==='האם אתה עדיין באמצע ״אלוהי נצור״?')await button(interrupted?'כבר עניתי לקדיש או לקדושה / יש פרט נוסף':/^עדיין באמצע אלוהי נצור/).click();
    else if(title==='האם זו ערבית הראשונה של ז׳ בחשוון?')await button(firstEvening?'כן — ערבית הראשונה של ליל ז׳ בחשוון':'לא — זו תפילה אחרת בתקופת החורף').click();
    else throw new Error(`Unexpected question: ${title}`);
   }
@@ -63,7 +66,8 @@ for(const viewport of [{width:390,height:844},{width:1440,height:1000}]){
    await enter(tradition);await position(p);await finish();
    const pattern=p==='years-name'?(tradition==='sephardi'?/למדני/:/פוסקים/):p==='finished'?/לראש תפילת/:['after-retzeh','netzor'].includes(p)?/לתחילת/:p==='before-shema'||(p==='after-years'&&tradition==='ashkenazi')?/המשך/:p==='shema-name'?/למדני/:/ותן טל ומטר/;
    await check(pattern);
-   if(p==='after-years')await page.locator('.wizard').screenshot({path:`outputs/qa/rain-${tradition}-${viewport.width}.png`});
+   if(p==='shema-name'){const steps=await page.locator('.rain-instructions').innerText();assert(steps.includes('כאן לא אומרים את כל ברכת'));assert(steps.includes('כי אתה שומע'));assert(steps.includes('ברוך אתה ה׳ שומע תפילה'));assert.equal(await page.locator('.rain-instructions .say-words').nth(1).innerText(),'ותן טל ומטר לברכה');}
+   if(p==='shema-name')await page.locator('.wizard').screenshot({path:`outputs/qa/rain-${tradition}-${viewport.width}.png`});
   }
   for(const p of ['years-before-name','years-name','before-shema','netzor','finished']){await enter(tradition,'summer');await position(p);await finish();await check(p==='years-name'?/למדני/:p==='finished'?/לראש תפילת/:/לתחילת/);}
   await enter(tradition);await position('finished');await finish({fulfilled:true});await check(/אין לחזור/);
@@ -75,10 +79,10 @@ for(const viewport of [{width:390,height:844},{width:1440,height:1000}]){
  assert(await page.locator('.completion-formula').textContent());
  // Back must discard later answers: change the same case to already fulfilled.
  await button(/חזרה לשלב הקודם/).click();await button('לא — זו תפילה אחרת בתקופת החורף').click();await check(/לראש תפילת/);
- await button(/חזרה לשלב הקודם/).click();await button(/חזרה לשלב הקודם/).click();await button('כן, אמרתי שם ״ותן טל ומטר״').click();await check(/אין לחזור/);
+ await button(/חזרה לשלב הקודם/).click();await button(/חזרה לשלב הקודם/).click();await button('כן, אמרתי שם ״ותן טל ומטר לברכה״').click();await check(/אין לחזור/);
  await button('בדיקה חדשה').click();await page.getByRole('heading',{name:'לפי איזה מנהג אתה נוהג?',exact:true}).waitFor();
  // Topic back path and keyboard-only entry.
- await button(/^אשכנזי/).press('Enter');await button(/^ברך עלינו בקשת גשמים/).press('Enter');await button('→ חזרה לשלב הקודם').click();
+ await button(/^אשכנזי/).press('Enter');await button(/^ברך עלינו שכחתי/).press('Enter');await button('→ חזרה לשלב הקודם').click();
  await page.getByRole('heading',{name:'במה צריך עזרה?',exact:true}).waitFor();
  await page.locator('.wizard').screenshot({path:`outputs/qa/topic-${viewport.width}.png`});
  await button(/^יעלה ויבוא בתפילת/).press('Enter');await page.getByRole('heading',{name:'באיזה מועד מדובר?',exact:true}).waitFor();
