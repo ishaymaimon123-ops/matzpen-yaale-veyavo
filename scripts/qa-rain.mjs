@@ -20,7 +20,7 @@ for(const viewport of [{width:390,height:844},{width:1440,height:1000}]){
   await page.goto(origin,{waitUntil:'networkidle'});
   await button(tradition==='sephardi'?/^ספרדי/:/^אשכנזי/).click();
   await page.getByRole('heading',{name:'במה צריך עזרה?',exact:true}).waitFor();
-  assert.equal(await page.locator('.choice-grid button').count(),2);
+  assert.equal(await page.locator('.choice-grid button').count(),3);
   await button(/^ברך עלינו שכחתי/).click();
   const names={winter:/^שכחתי להגיד ברך עלינו/,summer:/^אמרתי ברך עלינו בטעות בקיץ/,doubt:/^לא בטוח שאמרתי ברך עלינו/};
   assert(!(await page.locator('.wizard').innerText()).includes('בקשת גשמים'));
