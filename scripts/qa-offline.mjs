@@ -51,7 +51,7 @@ try {
     await button('ערבית').click();
     await button(/^התחלתי ״מודים״/).click();
     await page.getByRole('heading', { name: 'מה לעשות עכשיו' }).waitFor();
-    await page.getByRole('link', { name: 'מקורות והבהרות' }).click();
+    await page.getByRole('link', { name: 'מקורות', exact: true }).click();
     await page.getByRole('heading', { name: 'מקורות והבהרות', exact: true }).waitFor();
     await page.getByRole('heading', { name: 'על הניסים בחנוכה ובפורים' }).waitFor();
     await page.getByRole('link', { name: 'צור קשר', exact: true }).first().click();
