@@ -13,8 +13,12 @@ describe('על הניסים', () => {
             if (position === 'inside') expect(result.action).toContain('חזור למקום');
             if (position === 'name' || position === 'later' || position === 'finished') expect(result.action).toContain('אין לחזור');
             if (position === 'name') expect(result.steps[0]).toContain(setting === 'meal' ? 'על הארץ ועל המזון' : 'הטוב שמך');
-            if (position === 'later') expect(result.steps.join(' ')).toContain(festival === 'chanukah' ? 'בימי מתתיהו' : 'בימי מרדכי ואסתר');
-            if (position === 'finished') expect(result.steps).toEqual([]);
+            if (position === 'later') expect(result.recitation?.join(' ')).toContain(festival === 'chanukah' ? 'בימי מתתיה' : 'בימי מרדכי ואסתר');
+            if (position === 'finished') {
+              expect(result.steps).toEqual([]);
+              expect(result.explanation).toContain('יצאת ידי חובה');
+            }
+            if (position !== 'finished') expect(result.recitation?.at(-1)).toContain(festival === 'chanukah' ? 'וקבעו שמונת ימי חנוכה' : 'ותלו אותו ואת בניו על העץ');
           }
         });
       }

@@ -1,5 +1,5 @@
 // Bump the cache version when shipping changes to the offline snapshot.
-const CACHE = 'matzpen-offline-v1';
+const CACHE = 'matzpen-offline-v2';
 const PAGES = ['/', '/sources', '/rosh-chodesh', '/chol-hamoed', '/yom-tov',
   '/barech-aleinu', '/birkat-hamazon', '/contact', '/privacy'];
 const ASSET = /^\/(?:_next\/static\/|fonts\/|icon\.svg$)/;

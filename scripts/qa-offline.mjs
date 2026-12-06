@@ -25,11 +25,11 @@ try {
       for (const setting of [/^תפילת העמידה/, /^ברכת המזון/]) {
         await button(festival === 'חנוכה' ? /^ספרדי/ : /^אשכנזי/).click();
         await button(/^על הניסים בחנוכה/).click();
-        await button(festival).click();
+        await button(new RegExp('^' + festival)).click();
         await button(setting).click();
         await button(/^אמרתי ״ברוך אתה ה׳״/).click();
         await page.getByText(/אין לחזור על (העמידה|ברכת המזון)/).waitFor();
-        assert.match(await page.locator('.rain-instructions').innerText(), festival === 'חנוכה' ? /בימי מתתיהו/ : /בימי מרדכי ואסתר/);
+        assert.match(await page.locator('.completion-card').innerText(), festival === 'חנוכה' ? /בימי מתתיה/ : /בימי מרדכי ואסתר/);
         assert.ok(await page.locator('.result-detail a').count());
         await button('חזרה לשלב הקודם').click();
         await button(/^עברתי את/).click();

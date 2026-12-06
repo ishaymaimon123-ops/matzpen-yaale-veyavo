@@ -41,10 +41,10 @@ export function OfflineStatus() {
     };
   }, []);
 
-  return <p className="offline-status" role="status">
+  return <div><p className="offline-status" role="status">
     {!online && status === 'ready' ? 'אין חיבור לאינטרנט. אפשר להמשיך להשתמש במצפן ובכל ההסברים.' :
       status === 'ready' ? 'מצפן מוכן לשימוש גם בלי אינטרנט.' :
       status === 'saving' ? 'מכין את מצפן לשימוש בלי אינטרנט…' :
       'כדי להכין את מצפן לשימוש בלי אינטרנט, פתח אותו בחיבור פעיל ובדפדפן שתומך בשמירת אתרים.'}
-  </p>;
+  </p><a className="offline-download" href="/matzpen-offline.html" download>הורדת מצפן לשימוש בלי אינטרנט</a></div>;
 }

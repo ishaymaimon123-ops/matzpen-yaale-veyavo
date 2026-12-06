@@ -1,3 +1,4 @@
+import { miracleText } from './al-hanissim-text';
 import type { Tradition } from './guidance';
 
 export type MiracleFestival = 'chanukah' | 'purim';
@@ -13,12 +14,24 @@ export const miracleSources = {
   meal: { label: 'רמ״א, אורח חיים קפ״ז ד׳', url: wiki('שולחן_ערוך_אורח_חיים_קפז_ד') },
   purimMealAsh: { label: 'משנה ברורה, תרצ״ה ס״ק ט״ו', url: wiki('משנה_ברורה_על_אורח_חיים_תרצה') },
   purimMealSeph: { label: 'ילקוט יוסף, תרצ״ה ו׳ (חזון עובדיה פורים, עמ׳ קפ״ב)', url: 'https://moreshet-maran.com/maagar-halachot/סימן-תרצה-דיני-סעודת-פורים/' },
+  siddurAsh: { label: 'סידור נוסח אשכנז, עמידה, על הניסים', url: wiki('סידור/נוסח_אשכנז/עמידה') },
+  siddurSeph: { label: 'סידור עדות המזרח, על הניסים', url: wiki('ברכת_המזון/עדות_מזרח') },
   netzorAsh: { label: 'ט״ז, תרפ״ב ס״ק ג׳ וה׳', url: wiki('שולחן_ערוך_אורח_חיים_תרפב_א') },
   netzorSeph: { label: 'מאמר מרדכי, ימות החול פרק י״ז, ״על הנסים״', url: 'https://harav.org/books/yemot_hachol_17/' },
 };
 export type MiracleSourceId = keyof typeof miracleSources;
 
-export function resolveMiracleGuidance(festival: MiracleFestival, setting: MiracleSetting, position: MiraclePosition, tradition: Tradition) {
+type MiracleResult = {
+  id: string;
+  action: string;
+  steps: string[];
+  sourceIds: MiracleSourceId[];
+  explanation: string;
+  recitation?: string[];
+  after?: string;
+};
+
+export function resolveMiracleGuidance(festival: MiracleFestival, setting: MiracleSetting, position: MiraclePosition, tradition: Tradition): MiracleResult {
   const meal = setting === 'meal';
   const sourceIds: MiracleSourceId[] = ['chanukah'];
   if (festival === 'chanukah' && tradition === 'sephardi') sourceIds.push('chanukahSeph');
@@ -28,25 +41,40 @@ export function resolveMiracleGuidance(festival: MiracleFestival, setting: Mirac
   }
   const landmark = meal ? 'ועל הכל' : 'ועל כולם';
   const ending = meal ? 'על הארץ ועל המזון' : 'הטוב שמך ולך נאה להודות';
-  const story = festival === 'chanukah' ? 'בימי מתתיהו' : 'בימי מרדכי ואסתר';
-  const insert = `אמור את כל קטע ״על הניסים״ של ${miracleFestivals[festival]} בסידור, כולל הקטע שמתחיל ב״${story}״. אחר כך המשך מ״${landmark}״.`;
-  if (position === 'before') return { id: 'AN-BEFORE', action: 'אמור ״על הניסים״ במקום הרגיל.', steps: [`כשתגיע למילים ״${landmark}״, אמור לפניהן את התוספת.`, insert], sourceIds };
-  if (position === 'inside') return { id: 'AN-INSIDE', action: 'חזור למקום של ״על הניסים״.', steps: [insert, 'המשך משם לפי הסידור, גם אם כבר אמרת חלק מהמילים שאחריו.'], sourceIds };
+  const { opening, story } = miracleText(festival, tradition);
+  const textSource = tradition === 'sephardi' ? 'siddurSeph' : 'siddurAsh';
+  const insert = [opening, story];
+  if (position === 'before' || position === 'inside') {
+    return {
+      id: position === 'before' ? 'AN-BEFORE' : 'AN-INSIDE',
+      action: position === 'before' ? 'אמור ״על הניסים״ במקום הרגיל.' : 'חזור למקום של ״על הניסים״.',
+      steps: position === 'before' ? [`אמור את הנוסח שלהלן לפני ״${landmark}״.`] : ['אמור כעת את הנוסח שלהלן.'],
+      recitation: insert,
+      after: `לאחר מכן המשך מ״${landmark}״ לפי הסדר בסידור.`,
+      explanation: 'עדיין לא אמרת את שם ה׳ בסוף הברכה, ולכן אפשר לומר את התוספת במקומה.',
+      sourceIds: [...sourceIds, textSource],
+    };
+  }
 
   const action = meal ? 'אין לחזור על ברכת המזון.' : 'אין לחזור על העמידה.';
-  if (position === 'finished') return { id: 'AN-FINISHED', action, steps: [], sourceIds };
+  const explanation = '״על הניסים״ היא תוספת הודאה. אם שכחת אותה, יצאת ידי חובה גם בלעדיה.';
+  if (position === 'finished') return { id: 'AN-FINISHED', action, explanation, steps: [], sourceIds };
 
-  const steps = position === 'name'
-    ? [`סיים את הברכה במילים ״${ending}״ והמשך לפי הסידור.`]
-    : [];
-  const request = 'הרחמן הוא יעשה לנו נסים ונפלאות כשם שעשה לאבותינו בימים ההם בזמן הזה';
+  const steps = position === 'name' ? [`סיים את הברכה במילים ״${ending}״.`] : [];
+  let recitation: string[];
+  let after: string;
   if (meal || tradition === 'ashkenazi') {
     sourceIds.push(meal ? 'meal' : 'netzorAsh');
-    const location = meal ? 'בחלק של ״הרחמן״, בסוף ברכת המזון' : 'בסוף ״אלוהי נצור״, לפני ״יהיו לרצון״ האחרון';
-    steps.push(`אפשר להשלים ${location}. אמור ״${request}״, ואחר כך את הקטע שמתחיל ב״${story}״, עד סוף הקטע של החג בסידור.`);
+    steps.push(meal ? 'כשתגיע לקטע של ״הרחמן״, אפשר לומר את הנוסח הבא.' : 'בסוף ״אלוהי נצור״, לפני ״יהיו לרצון״ האחרון, אפשר לומר את הנוסח הבא.');
+    if (meal && festival === 'chanukah') steps.push('בראש חודש טבת, אמור את הבקשה אחרי ״הרחמן הוא יחדש״.');
+    recitation = ['הרחמן הוא יעשה לנו ניסים ונפלאות כשם שעשה לאבותינו בימים ההם בזמן הזה.', story];
+    after = 'אחר כך המשך בברכת המזון כסדרה.';
   } else {
     sourceIds.push('netzorSeph');
-    steps.push(`בסוף ״אלוהי נצור״, לפני ״יהיו לרצון״ האחרון, טוב לומר ״מודים אנחנו לך על הניסים״ ולהמשיך את קטע ״על הניסים״ של החג, כולל ״${story}״.`);
+    steps.push('המשך כרגיל. בסוף ״אלוהי נצור״, לפני ״יהיו לרצון״ האחרון, טוב לומר את הנוסח הבא.');
+    recitation = [`מודים אנחנו לך ${opening}`, story];
+    after = '';
   }
-  return { id: 'AN-LATER', action, steps, sourceIds: [...new Set(sourceIds)] };
+  if (!meal) after = 'אחר כך אמור: ״יהיו לרצון אמרי פי והגיון לבי לפניך, ה׳ צורי וגואלי״, וסיים את העמידה כרגיל.';
+  return { id: 'AN-LATER', action, explanation, steps, recitation, after, sourceIds: [...new Set<MiracleSourceId>([...sourceIds, textSource])] };
 }

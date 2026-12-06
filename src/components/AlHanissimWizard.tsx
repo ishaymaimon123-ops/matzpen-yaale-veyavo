@@ -5,10 +5,12 @@ import {
   miracleFestivals, miracleSources, resolveMiracleGuidance,
   type MiracleFestival, type MiraclePosition, type MiracleSetting,
 } from '@/lib/al-hanissim';
+import type { DayInfo } from '@/lib/calendar';
 import type { Tradition } from '@/lib/guidance';
 
-export function AlHanissimWizard({ tradition, onBack, onRestart }: {
+export function AlHanissimWizard({ tradition, day, onBack, onRestart }: {
   tradition: Tradition;
+  day: DayInfo;
   onBack: () => void;
   onRestart: () => void;
 }) {
@@ -42,7 +44,7 @@ export function AlHanissimWizard({ tradition, onBack, onRestart }: {
     <div className="wizard-top"><span className="eyebrow">על הניסים{festival && ` · ${miracleFestivals[festival]}`}</span></div>
     <h2 id="miracle-title" tabIndex={-1} ref={heading}>{step}</h2>
     {!festival && <div className="option-list">
-      <button className="option" onClick={() => setFestival('chanukah')}>חנוכה <span aria-hidden="true">←</span></button>
+      <button className="option" onClick={() => setFestival('chanukah')}>חנוכה{day.chanukahDay && ` · היום יום ${day.chanukahDay} בחנוכה`} <span aria-hidden="true">←</span></button>
       <button className="option" onClick={() => setFestival('purim')}>פורים <span aria-hidden="true">←</span></button>
     </div>}
     {festival && !setting && <div className="option-list">
@@ -58,7 +60,12 @@ export function AlHanissimWizard({ tradition, onBack, onRestart }: {
     {result && <div className="result">
       <p className="result-action">{result.action}</p>
       {result.steps.length > 0 && <ol className="rain-instructions">{result.steps.map(line => <li key={line}><p>{line}</p></li>)}</ol>}
-      <div className="result-detail"><h3>מקור</h3><ul>{result.sourceIds.map(id => <li key={id}><a href={miracleSources[id].url} target="_blank" rel="noreferrer">{miracleSources[id].label} ↗</a></li>)}</ul></div>
+      {result.recitation && <div className="completion-card">
+        <h3>הנוסח המלא לאמירה</h3>
+        {result.recitation.map(text => <p className="completion-formula" key={text}>{text}</p>)}
+        <p>{result.after}</p>
+      </div>}
+      <div className="result-detail"><h3>למה?</h3><p>{result.explanation}</p><h3>מקור</h3><ul>{result.sourceIds.map(id => <li key={id}><a href={miracleSources[id].url} target="_blank" rel="noreferrer">{miracleSources[id].label} ↗</a></li>)}</ul></div>
       <div className="result-buttons"><button className="primary" onClick={onRestart}>בדיקה חדשה</button><button className="secondary" onClick={back}>חזרה לשלב הקודם</button></div>
     </div>}
     {!result && <button className="back" onClick={back}>→ חזרה לשלב הקודם</button>}

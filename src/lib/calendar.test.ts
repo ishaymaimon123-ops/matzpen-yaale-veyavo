@@ -21,3 +21,14 @@ describe('Israel rain calendar',()=>{
   expect(getJerusalemDay(new Date('2026-07-01T12:00:00Z')).rainPeriod).toBe('summer');
  });
 });
+
+it('shows Chanukah day two by daylight, day three after sunset, and preserves Rosh Chodesh', () => {
+  const afternoon = getJerusalemDay(new Date('2026-12-06T13:00:00Z'));
+  expect(afternoon.chanukahDay).toBe(2);
+  expect(afternoon.description).toBe('חנוכה – יום ב׳');
+  expect(getJerusalemDay(new Date('2026-12-06T16:00:00Z')).chanukahDay).toBe(3);
+  const overlap = getJerusalemDay(new Date('2026-12-10T10:00:00Z'));
+  expect(overlap.occasion).toBe('rosh-chodesh');
+  expect(overlap.description).toContain('ראש חודש');
+  expect(overlap.chanukahDay).toBe(6);
+});

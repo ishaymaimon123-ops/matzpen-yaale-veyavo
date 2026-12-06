@@ -11,7 +11,7 @@ export function getIsraelRainPeriod(hd:HDate):RainPeriod {
   if(month>months.CHESHVAN||(month===months.CHESHVAN&&date>=7)||(month===months.NISAN&&date<15))return 'winter';
   return 'summer';
 }
-export type DayInfo = { rainPeriod: RainPeriod; hebrewDate: string; weekday: string; occasion: Occasion | null; description: string; sunset: string; afterSunset: boolean };
+export type DayInfo = { chanukahDay?: number; rainPeriod: RainPeriod; hebrewDate: string; weekday: string; occasion: Occasion | null; description: string; sunset: string; afterSunset: boolean };
 
 export function getJerusalemDay(now = new Date()): DayInfo {
   const parts = Object.fromEntries(dateParts.formatToParts(now).map(p => [p.type, p.value]));
@@ -36,5 +36,12 @@ export function getJerusalemDay(now = new Date()): DayInfo {
   else if (match(/Pesach/i) && has(flags.CHOL_HAMOED)) { occasion = 'pesach-chol'; description = 'חול המועד פסח'; }
   else if (match(/Pesach/i) && has(flags.CHAG)) { occasion = 'pesach-yom-tov'; description = 'יום טוב פסח'; }
   else if (has(flags.ROSH_CHODESH)) { occasion = 'rosh-chodesh'; description = 'ראש חודש'; }
-  return { rainPeriod:getIsraelRainPeriod(hd), hebrewDate: hd.renderGematriya(true), weekday: weekdayFormat.format(observedCivil), occasion, description, sunset: sunset.toISOString(), afterSunset };
+  // Hebcal lists the evening's candle count on the preceding civil day.
+  const sinceFirstDay = hd.abs() - new HDate(25, months.KISLEV, hd.getFullYear()).abs();
+  const chanukahDay = sinceFirstDay >= 0 && sinceFirstDay < 8 ? sinceFirstDay + 1 : undefined;
+  if (chanukahDay) {
+    const ordinal = 'אבגדהוזח'[chanukahDay - 1];
+    description = [`חנוכה – יום ${ordinal}׳`, description].filter(Boolean).join(' · ');
+  }
+  return { chanukahDay, rainPeriod:getIsraelRainPeriod(hd), hebrewDate: hd.renderGematriya(true), weekday: weekdayFormat.format(observedCivil), occasion, description, sunset: sunset.toISOString(), afterSunset };
 }
